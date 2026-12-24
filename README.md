@@ -2,7 +2,7 @@
 
 Birinci şahıs bakış açısıyla oynanan, tarayıcı tabanlı bir waffle dükkanı oyunu. Web Tasarımı dersi projesi.
 
-**Oyunu oyna:** https://KULLANICIADIN.github.io/DEPO-ADI/
+**Oyunu oyna:** https://anilaksy.github.io/waffledukkani/
 
 ## Proje fikri
 
