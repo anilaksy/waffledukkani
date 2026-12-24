@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waffle Dükkanı — Birinci Şahıs Kafe Oyunu</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- =========================================================
+         ÜST BİLGİ ÇUBUĞU (HUD): Para, Puan, Can, Gün, Enerji, Temizlik
+         ========================================================= -->
+    <header class="hud-bar" aria-label="Oyun Durum Çubuğu">
+        <div class="hud-grup hud-sol">
+            <div class="marka-rozet">
+                <span class="marka-ikon" aria-hidden="true">🧇</span>
+                <span class="marka-yazi">Waffle Dükkanı</span>
+            </div>
+            <div class="hud-kutu gun-kutusu" title="Mevcut Gün ve Kalan Süre">
+                <span class="hud-etiket">GÜN <strong id="hud-gun">1</strong></span>
+                <span class="hud-deger" id="hud-sure">01:20</span>
+            </div>
+        </div>
+
+        <div class="hud-grup hud-orta">
+            <div class="hud-kutu">
+                <span class="hud-etiket">💰 Para</span>
+                <span class="hud-deger" id="hud-para">0 ₺</span>
+            </div>
+            <div class="hud-kutu">
+                <span class="hud-etiket">⭐ Puan</span>
+                <span class="hud-deger" id="hud-puan">0</span>
+            </div>
+            <div class="hud-kutu cubuk-kutusu" title="Enerji düşükse hazırlama hızın düşer">
+                <div class="cubuk-ust">
+                    <span class="hud-etiket">⚡ Enerji</span>
+                    <span id="hud-enerji-yazi">%100</span>
+                </div>
+                <div class="mini-cubuk">
+                    <div class="mini-cubuk-dolgu enerji-dolgu" id="hud-enerji-cubuk" style="width: 100%;"></div>
+                </div>
+            </div>
+            <div class="hud-kutu cubuk-kutusu" title="Masalardaki kirli tabaklar temizliği düşürür">
+                <div class="cubuk-ust">
+                    <span class="hud-etiket">✨ Temizlik</span>
+                    <span id="hud-temizlik-yazi">%100</span>
+                </div>
+                <div class="mini-cubuk">
+                    <div class="mini-cubuk-dolgu temizlik-dolgu" id="hud-temizlik-cubuk" style="width: 100%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="hud-grup hud-sag">
+            <div class="hud-kutu can-kutusu" title="Patron Yakalanma Hakkı (3 kez yakalanırsan kovulursun)">
+                <span class="hud-etiket">Patron Hakkı</span>
+                <div class="kalpler" id="hud-kalpler" aria-label="3 can kaldı">❤️❤️❤️</div>
+            </div>
+            <button type="button" class="ikon-buton" id="btn-ses" title="Ses Efektlerini Aç/Kapat" aria-label="Ses Açık">🔊</button>
+            <button type="button" class="ikon-buton" id="btn-duraklat" title="Oyunu Duraklat (Esc)" aria-label="Oyunu Duraklat">⏸️</button>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         ANA OYUN SAHNESİ (1. Şahıs Perspektifli Katmanlı Yapı)
+         ========================================================= -->
+    <main class="oyun-sahnesi" id="oyun-sahnesi">
+
+        <!-- 1. KATMAN (ARKA PLAN): Duvar, Pencereler, Işıklar, Kapı ve Geniş Oturma Alanı -->
+        <section class="arka-plan" aria-label="Dükkan İçi ve Oturma Alanı">
+            <!-- Dekoratif Sarkıt Lambalar ve Işık Hüzmesi -->
+            <div class="sarkit-isiklar" aria-hidden="true">
+                <div class="lamba"><span class="kablo"></span><span class="abajur"></span><span class="isik-huzmesi"></span></div>
+                <div class="lamba"><span class="kablo"></span><span class="abajur"></span><span class="isik-huzmesi"></span></div>
+                <div class="lamba"><span class="kablo"></span><span class="abajur"></span><span class="isik-huzmesi"></span></div>
+            </div>
+
+            <div class="duvar-katmani">
+                <!-- Sol: Camlı Dükkan Kapısı, Zil ve Patron Silüeti -->
+                <div class="dukkan-kapisi" id="dukkan-kapisi">
+                    <div class="kapi-zili" id="kapi-zili" aria-hidden="true">
+                        <svg viewBox="0 0 36 36" width="28" height="28">
+                            <path d="M18 4 C11 4 9 11 9 20 L6 25 L30 25 L27 20 C27 11 25 4 18 4 Z" fill="#ffd166" stroke="#9e6412" stroke-width="2.2"/>
+                            <circle cx="18" cy="27" r="3.2" fill="#d9822b" stroke="#7d4a12" stroke-width="1.5"/>
+                            <circle cx="15" cy="12" r="2.2" fill="#fff8dc" opacity="0.7"/>
+                        </svg>
+                    </div>
+                    <div class="kapi-cami">
+                        <div class="kapi-tabela">AÇIK</div>
+                        <div class="patron-siluet" id="patron-siluet" aria-hidden="true">
+                            <svg viewBox="0 0 80 100" width="62" height="78">
+                                <circle cx="40" cy="28" r="17" fill="#2c1e26" />
+                                <path d="M14 96 C14 60, 66 60, 66 96 Z" fill="#2c1e26" />
+                                <path d="M29 21 L38 26 M51 21 L42 26" stroke="#ff5c6c" stroke-width="3" stroke-linecap="round" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Orta & Sağ Duvar: Güneşli Kafe Pencereleri ve Duvar Süsleri -->
+                <div class="duvar-pencereler" aria-hidden="true">
+                    <div class="kafe-pencere">
+                        <div class="pencere-manzara">
+                            <span class="bulut b1"></span>
+                            <span class="bulut b2"></span>
+                            <span class="gunes-isigi"></span>
+                        </div>
+                        <div class="pencere-ciceklik">🪴🌸🪴</div>
+                    </div>
+                    <div class="kafe-pencere">
+                        <div class="pencere-manzara">
+                            <span class="bulut b1"></span>
+                            <span class="gunes-isigi"></span>
+                        </div>
+                        <div class="pencere-ciceklik">🌿🌼🌿</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Geniş Oturma Alanı: 5 Adet Masa, Sandalyeler, Yeme & Boş Tabak Görselleri -->
+            <div class="oturma-alani" aria-label="Müşteri Oturma Alanı">
+                <div class="masalar-dizisi" id="masalar-dizisi">
+                    <!-- JS ile 5 geniş masa buraya çizilir -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. KATMAN (ORTA PLAN): Tezgah Önündeki Müşteri, Görsel Sipariş Balonu, Yürüyenler ve Patron -->
+        <section class="orta-plan" aria-label="Müşteri ve Denetim Alanı">
+            <!-- Patron Geliyor Acil Uyarı Şeridi -->
+            <div class="patron-uyari-bandi gizli" id="patron-uyari-bandi" role="alert">
+                <span class="unlem-ikon">❗</span>
+                <span>PATRON GELİYOR! Gizli waffle varsa hemen SAKLA!</span>
+                <span class="uyari-sayac" id="patron-uyari-sayac">3.0s</span>
+            </div>
+
+            <!-- Yürüyen Müşteri Animasyon Katmanı (Tezgah -> Masa -> Kasa) -->
+            <div class="yuruyen-katman" id="yuruyen-katman" aria-hidden="true"></div>
+
+            <div class="orta-plan-icerik">
+                <!-- Sol / Orta: Aktif Müşteri ve Görsel Sipariş Balonu -->
+                <div class="musteri-alani">
+                    <div class="kuyruk-bilgisi" id="kuyruk-bilgisi">Kuyruk: 0</div>
+
+                    <div class="musteri-sahne" id="musteri-sahne">
+                        <!-- Müşteri Yokken Gösterilen Boş Durum -->
+                        <div class="musteri-yok-mesaji" id="musteri-yok-mesaji">
+                            <span>☕ Tezgah önü şu an sakin...</span>
+                            <small>Masalardaki boş tabakları toplayabilir veya tezgah altında gizli waffle yiyebilirsin!</small>
+                        </div>
+
+                        <!-- Aktif Müşteri Karakteri (SVG + İfade + Sabır Çubuğu) -->
+                        <div class="aktif-musteri gizli" id="aktif-musteri">
+                            <div class="musteri-avatar-kutu">
+                                <div class="musteri-svg" id="musteri-svg" aria-hidden="true"></div>
+                                <div class="musteri-isim" id="musteri-isim">Müşteri</div>
+                                <div class="sabir-kapsayici" title="Müşteri Sabrı">
+                                    <div class="sabir-dolgu" id="sabir-dolgu" style="width: 100%;"></div>
+                                </div>
+                            </div>
+
+                            <!-- Görsel Tabanlı Sipariş Balonu (Yazı yerine malzeme görselleri) -->
+                            <div class="siparis-balonu" id="siparis-balonu" aria-label="Müşteri Siparişi">
+                                <div class="siparis-gorsel-izgara" id="siparis-gorsel-izgara">
+                                    <!-- JS ile SVG malzeme görselleri doldurulur -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sağ: Kasa Noktasında Ödeme Bekleyen Müşteri -->
+                <div class="kasa-musteri-alani">
+                    <div class="kasa-bekleyen-kart" id="kasa-bekleyen-kart">
+                        <div class="kasa-musteri-avatar" id="kasa-musteri-avatar">🧾</div>
+                        <div class="kasa-durum-metin">
+                            <strong id="kasa-bekleyen-baslik">Kasa Noktası</strong>
+                            <small id="kasa-bekleyen-alt">Ödeme için müşteri bekleniyor</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Denetim Sırasında Ekrana Gelen Detaylı Sinirli Patron -->
+            <div class="patron-katmani gizli" id="patron-katmani" role="status">
+                <div class="patron-karakter">
+                    <svg viewBox="0 0 130 145" width="122" height="136" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="patronTakim" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#3c2f47" />
+                                <stop offset="100%" stop-color="#221929" />
+                            </linearGradient>
+                            <linearGradient id="patronOnluk" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#fff8f0" />
+                                <stop offset="100%" stop-color="#ead7c3" />
+                            </linearGradient>
+                        </defs>
+                        <!-- Gövde, Takım ve Önlük -->
+                        <path d="M18 142 C18 90, 112 90, 112 142 Z" fill="url(#patronTakim)" stroke="#1b1321" stroke-width="2.5" />
+                        <polygon points="65,93 52,142 78,142" fill="#ffffff" />
+                        <!-- Kravat -->
+                        <polygon points="65,96 59,122 65,134 71,122" fill="#d92638" stroke="#80111c" stroke-width="1.5" />
+                        <!-- Bel Önlüğü Detayı -->
+                        <path d="M35 122 L95 122 L100 142 L30 142 Z" fill="url(#patronOnluk)" stroke="#bda68e" stroke-width="2" />
+                        <!-- Kulaklar ve Yüz -->
+                        <circle cx="33" cy="52" r="7" fill="#f3b896" stroke="#5a3921" stroke-width="2" />
+                        <circle cx="97" cy="52" r="7" fill="#f3b896" stroke="#5a3921" stroke-width="2" />
+                        <circle cx="65" cy="50" r="31" fill="#f7c6a5" stroke="#5a3921" stroke-width="2.5" />
+                        <!-- Kızgınlık Kızarıklığı -->
+                        <ellipse cx="46" cy="59" rx="6" ry="3.5" fill="#ff758f" opacity="0.45" />
+                        <ellipse cx="84" cy="59" rx="6" ry="3.5" fill="#ff758f" opacity="0.45" />
+                        <!-- Saç ve Kaşlar -->
+                        <path d="M36 37 C38 14, 92 14, 94 37 C80 26, 50 26, 36 37 Z" fill="#46332e" />
+                        <path d="M44 39 L60 46" stroke="#2a1c17" stroke-width="4.5" stroke-linecap="round" />
+                        <path d="M86 39 L70 46" stroke="#2a1c17" stroke-width="4.5" stroke-linecap="round" />
+                        <!-- Gözler -->
+                        <circle cx="53" cy="50" r="4" fill="#1e1410" />
+                        <circle cx="77" cy="50" r="4" fill="#1e1410" />
+                        <circle cx="54.2" cy="48.8" r="1.3" fill="#ffffff" />
+                        <circle cx="78.2" cy="48.8" r="1.3" fill="#ffffff" />
+                        <!-- Bıyık ve Bağıran Ağız -->
+                        <path d="M45 63 Q65 53 85 63 Q75 68 65 63 Q55 68 45 63 Z" fill="#46332e" />
+                        <path d="M54 73 Q65 65 76 73 Q65 80 54 73 Z" fill="#9e1b24" stroke="#5a1418" stroke-width="1.5" />
+                    </svg>
+                    <div class="patron-etiket">PATRON</div>
+                </div>
+                <div class="patron-balon" id="patron-balon">
+                    "Çabuk ol! Müşterileri bekletme!"
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. KATMAN (ÖN PLAN): Gerçekçi Tezgah Yüzeyi, Dekorlar, 4 Stant, Kasa & Bulaşık -->
+        <section class="tezgah-kapsayici" id="tezgah-kapsayici" aria-label="Waffle Hazırlama Tezgahı">
+
+            <!-- Tezgah Üst Yüzeyi (1. Şahıs Ön Plan) -->
+            <div class="tezgah-on-plan">
+                <!-- Tezgah Üzerindeki Dekoratif ve Etkileşimli Dükkan Eşyaları -->
+                <div class="tezgah-dekorlar">
+                    <!-- Waffle Makinesi SVG -->
+                    <div class="waffle-makinesi" title="Sıcak Waffle Makinesi">
+                        <svg viewBox="0 0 90 66" width="76" height="56">
+                            <rect x="10" y="34" width="70" height="22" rx="6" fill="#495057" stroke="#212529" stroke-width="2" />
+                            <rect x="14" y="18" width="62" height="18" rx="7" fill="#e63946" stroke="#8d1b24" stroke-width="2" />
+                            <rect x="34" y="10" width="22" height="9" rx="4" fill="#343a40" />
+                            <circle cx="24" cy="45" r="3.5" fill="#52b788" />
+                            <circle cx="34" cy="45" r="3.5" fill="#ffd166" />
+                            <rect x="44" y="42" width="28" height="6" rx="3" fill="#adb5bd" />
+                        </svg>
+                        <span class="makine-buhar">~ ~</span>
+                    </div>
+
+                    <!-- Tabak Yığını, Etkileşimli Peçetelik ve Tezgah Servis Zili -->
+                    <div class="tezgah-mini-esya">
+                        <div class="tabak-yigini" title="Temiz Tabaklar">
+                            <span></span><span></span><span></span>
+                        </div>
+
+                        <!-- Çalışan Peçetelik: Tıklayınca peçete çekip tezgahı siler (+Temizlik) -->
+                        <button type="button" class="dekor-buton pecetelik-btn" id="btn-pecetelik" title="Peçete Çek ve Tezgahı Sil (+%4 Temizlik)">
+                            <svg viewBox="0 0 60 54" width="50" height="44" aria-hidden="true">
+                                <!-- Çekilen Peçete Yaprağı -->
+                                <path class="pecete-yaprak" d="M18 18 L30 3 L45 14 L36 26 Z" fill="#ffffff" stroke="#d9cfc4" stroke-width="1.8" />
+                                <!-- Paslanmaz/Pastel Peçetelik Gövdesi -->
+                                <rect x="10" y="20" width="40" height="26" rx="6" fill="#ff99b0" stroke="#9e324a" stroke-width="2" />
+                                <rect x="14" y="23" width="32" height="6" rx="2" fill="#ffd6e0" opacity="0.6" />
+                                <rect x="18" y="34" width="24" height="5" rx="2.5" fill="#d9486b" />
+                            </svg>
+                        </button>
+
+                        <!-- Çalışan Servis Zili: Müşteri gelince basar ve çınlar; sen de çalabilirsin -->
+                        <button type="button" class="dekor-buton servis-zili-btn" id="btn-servis-zili" title="Tezgah Servis Zili (Tıkla veya müşteri gelince çınlar)">
+                            <span class="zil-ses-dalgasi" aria-hidden="true">♪</span>
+                            <svg viewBox="0 0 60 50" width="48" height="40" aria-hidden="true">
+                                <!-- Ahşap/Koyu Alt Taban -->
+                                <ellipse cx="30" cy="40" rx="24" ry="6.5" fill="#493226" stroke="#2a1a12" stroke-width="2" />
+                                <!-- Parlak Pirinç Kubbe -->
+                                <path d="M10 38 C10 15, 50 15, 50 38 Z" fill="#ffd166" stroke="#a66d12" stroke-width="2" />
+                                <path d="M17 28 Q24 19 34 22" stroke="#fff9db" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75" />
+                                <!-- Basma Düğmesi -->
+                                <rect class="zil-dugme" x="26" y="10" width="8" height="7" rx="3" fill="#e63946" stroke="#7a151d" stroke-width="1.8" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SOL BÖLGE: Canlı Waffle Tabağı, Çalışan Elleri, Sos Dökülme Sahnesi ve Servis -->
+                <div class="tezgah-sol">
+                    <div class="waffle-tabak-alani" id="waffle-tabak-alani" title="Malzemeleri tıkla veya bu tabağın üzerine sürükle">
+                        <div class="tabak-seramik">
+                            <!-- Sos Dökülme Animasyon Sahnesi (Eğilen Şişe + Akan Sos) -->
+                            <div class="sos-dokulme-sahnesi gizli" id="sos-dokulme-sahnesi" aria-hidden="true">
+                                <svg class="dokulen-sise-svg" viewBox="0 0 64 110" width="52" height="86">
+                                    <path d="M26 6 L38 6 L35 22 L29 22 Z" fill="#fff3e0" stroke="#5c3721" stroke-width="2" />
+                                    <rect x="18" y="22" width="28" height="12" rx="4" fill="#ffe0b2" stroke="#5c3721" stroke-width="2" />
+                                    <rect x="14" y="32" width="36" height="68" rx="12" id="dokulen-sise-govde" fill="#7b4322" stroke="#5c3721" stroke-width="2.5" />
+                                    <path d="M21 40 L21 88" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.45" />
+                                </svg>
+                                <svg class="sos-akis-svg" viewBox="0 0 40 90" width="36" height="72">
+                                    <path id="sos-akis-yolu" d="M20 0 Q16 30 21 60 T19 88" stroke="#7b4322" stroke-width="8" fill="none" stroke-linecap="round" />
+                                    <path d="M18 4 Q15 28 19 52" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.55" />
+                                    <circle id="sos-damla" cx="20" cy="78" r="5" fill="#7b4322" />
+                                </svg>
+                            </div>
+
+                            <!-- Dinamik Gerçekçi Waffle Görseli -->
+                            <div class="waffle-gorsel orta gizli-waffle-taban" id="waffle-gorsel">
+                                <span class="waffle-sicak-buhar" aria-hidden="true">♨</span>
+                                <svg class="waffle-hamur-svg" viewBox="0 0 180 180" aria-hidden="true">
+                                    <defs>
+                                        <radialGradient id="hamurKenarGrad" cx="38%" cy="32%" r="68%">
+                                            <stop offset="0%" stop-color="#f8cf7c" />
+                                            <stop offset="55%" stop-color="#e39c3e" />
+                                            <stop offset="88%" stop-color="#bd6e1b" />
+                                            <stop offset="100%" stop-color="#8b480c" />
+                                        </radialGradient>
+                                        <linearGradient id="gozenekIcGrad" x1="0" y1="0" x2="1" y2="1">
+                                            <stop offset="0%" stop-color="#8e4a12" />
+                                            <stop offset="65%" stop-color="#b6661d" />
+                                            <stop offset="100%" stop-color="#d88a34" />
+                                        </linearGradient>
+                                        <pattern id="waffle-izgara" width="24" height="24" patternUnits="userSpaceOnUse">
+                                            <rect width="24" height="24" fill="url(#hamurKenarGrad)" />
+                                            <!-- Derin 3D waffle gözeneği -->
+                                            <rect x="3" y="3" width="18" height="18" rx="4.5" fill="url(#gozenekIcGrad)" />
+                                            <rect x="4" y="4" width="16" height="16" rx="3.5" fill="none" stroke="#6d3408" stroke-width="1.4" opacity="0.55" />
+                                            <!-- Kızarmış sırt parlaması -->
+                                            <line x1="2" y1="1.5" x2="22" y2="1.5" stroke="#ffebb8" stroke-width="1.6" opacity="0.65" />
+                                            <line x1="1.5" y1="2" x2="1.5" y2="22" stroke="#ffebb8" stroke-width="1.6" opacity="0.5" />
+                                        </pattern>
+                                    </defs>
+                                    <!-- Alt kızarmış gölge -->
+                                    <circle cx="92" cy="94" r="82" fill="#6b340a" opacity="0.35" />
+                                    <!-- Ana hamur diski -->
+                                    <circle cx="90" cy="90" r="82" fill="url(#waffle-izgara)" stroke="#8c4a10" stroke-width="6" />
+                                    <!-- Çıtır kabuk iç halka ve parlama -->
+                                    <circle cx="90" cy="90" r="78" fill="none" stroke="#c97924" stroke-width="4" opacity="0.7" />
+                                    <path d="M36 46 A68 68 0 0 1 138 38" stroke="#fff3cf" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.45" />
+                                </svg>
+                                <!-- Birden fazla sosun üst üste/yan yana akabildiği SVG sos katmanı -->
+                                <svg class="waffle-sos-katmani" id="waffle-sos-katmani" viewBox="0 0 180 180" aria-hidden="true"></svg>
+                                <!-- Dilimli Meyve Katmanı -->
+                                <div class="waffle-meyve-katmani" id="waffle-meyve-katmani"></div>
+                                <!-- Saçılan Serpme Katmanı -->
+                                <div class="waffle-serpme-katmani" id="waffle-serpme-katmani"></div>
+                            </div>
+
+                            <div class="tabak-bos-uyari" id="tabak-bos-uyari">1. Adımdan<br>Waffle Seç!</div>
+                        </div>
+
+                        <!-- 1. Şahıs Bakış Açısından Çalışanın Elleri (Hazırlama sırasında görünür) -->
+                        <div class="calisan-eller" id="calisan-eller" aria-hidden="true">
+                            <!-- Sol El -->
+                            <svg class="el-svg el-sol" viewBox="0 0 90 100" width="70" height="78">
+                                <path d="M18 98 L28 56 L58 64 L48 98 Z" fill="#ff85a1" stroke="#7a263b" stroke-width="2.5" />
+                                <path d="M26 58 C24 38, 36 20, 44 22 C52 24, 52 38, 52 38 C58 34, 64 42, 60 52 C64 58, 56 68, 42 66 Z" fill="#ffd2b8" stroke="#6b3f26" stroke-width="2.2" />
+                                <circle cx="40" cy="40" r="3" fill="#ffe7d9" opacity="0.7" />
+                            </svg>
+                            <!-- Sağ El -->
+                            <svg class="el-svg el-sag" viewBox="0 0 90 100" width="70" height="78">
+                                <path d="M72 98 L62 56 L32 64 L42 98 Z" fill="#ff85a1" stroke="#7a263b" stroke-width="2.5" />
+                                <path d="M64 58 C66 38, 54 20, 46 22 C38 24, 38 38, 38 38 C32 34, 26 42, 30 52 C26 58, 34 68, 48 66 Z" fill="#ffd2b8" stroke="#6b3f26" stroke-width="2.2" />
+                                <circle cx="50" cy="40" r="3" fill="#ffe7d9" opacity="0.7" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="tabak-aksiyonlar">
+                        <button type="button" class="buton buton-temizle" id="btn-sifirla" title="Tabağı Temizle">🗑️ Sıfırla</button>
+                        <button type="button" class="buton buton-servis" id="btn-servis" title="Hazırlanan Waffle'ı Servis Et (Enter)">🍽️ Servis Et</button>
+                    </div>
+
+                    <button type="button" class="buton buton-gizli-tetik" id="btn-gizli-waffle" title="Tezgah boşken altına eğilip gizlice waffle ye (Kısayol: G)">
+                        🤫 Tezgah Altında Gizli Waffle [G]
+                    </button>
+                </div>
+
+                <!-- ORTA BÖLGE: Görsel Tabanlı 4 Aşamalı Stantlar -->
+                <div class="tezgah-orta">
+                    <!-- Her Zaman Görünür İkonlu Adım Şeridi + Büyük Oklar -->
+                    <div class="stant-ust-bar">
+                        <button type="button" class="stant-ok" id="btn-stant-geri" title="Önceki Stant (Sol Ok)" aria-label="Önceki Stant">◀</button>
+                        <div class="stant-sekmeler" role="tablist" aria-label="Waffle Hazırlama Stantları">
+                            <button type="button" class="sekme aktif" data-stant="0" role="tab" aria-selected="true" title="1. Waffle Boyutu (Tuş: 1)">
+                                <span class="sekme-no">1</span>
+                                <span class="sekme-ikon">🧇</span>
+                                <span class="sekme-ad">Waffle</span>
+                            </button>
+                            <button type="button" class="sekme" data-stant="1" role="tab" aria-selected="false" title="2. Sos Seçimi (Tuş: 2)">
+                                <span class="sekme-no">2</span>
+                                <span class="sekme-ikon">🧴</span>
+                                <span class="sekme-ad">Sos</span>
+                            </button>
+                            <button type="button" class="sekme" data-stant="2" role="tab" aria-selected="false" title="3. Meyve Seçimi (Tuş: 3)">
+                                <span class="sekme-no">3</span>
+                                <span class="sekme-ikon">🍓</span>
+                                <span class="sekme-ad">Meyve</span>
+                            </button>
+                            <button type="button" class="sekme" data-stant="3" role="tab" aria-selected="false" title="4. Serpme Seçimi (Tuş: 4)">
+                                <span class="sekme-no">4</span>
+                                <span class="sekme-ikon">✨</span>
+                                <span class="sekme-ad">Serpme</span>
+                            </button>
+                        </div>
+                        <button type="button" class="stant-ok" id="btn-stant-ileri" title="Sonraki Stant (Sağ Ok)" aria-label="Sonraki Stant">▶</button>
+                    </div>
+
+                    <!-- Akıcı Kaydırmalı Stant Penceresi (Tezgah ve tabak sabit kalır) -->
+                    <div class="stant-pencere">
+                        <div class="stant-serit" id="stant-serit">
+                            <div class="stant-panel" data-stant-panel="0">
+                                <div class="malzeme-izgara iki-sutun" id="stant-boyut"></div>
+                            </div>
+                            <div class="stant-panel" data-stant-panel="1">
+                                <div class="malzeme-izgara alti-sutun" id="stant-sos"></div>
+                            </div>
+                            <div class="stant-panel" data-stant-panel="2">
+                                <div class="malzeme-izgara alti-sutun" id="stant-meyve"></div>
+                            </div>
+                            <div class="stant-panel" data-stant-panel="3">
+                                <div class="malzeme-izgara dort-sutun" id="stant-serpme"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SAĞ BÖLGE: Kasa (Nakit / POS) ve Bulaşık Bölümü -->
+                <div class="tezgah-sag">
+                    <div class="kasa-paneli" id="kasa-paneli">
+                        <div class="panel-baslik">
+                            <span>💳 Kasa & POS</span>
+                            <span class="kasa-uyari-nokta gizli" id="kasa-uyari-nokta">Ödeme Var!</span>
+                        </div>
+
+                        <div class="kasa-icerik-bos" id="kasa-icerik-bos">
+                            <span>Müşteriler yemeğini bitirince kasaya yürür.</span>
+                        </div>
+
+                        <!-- Nakit Para Üstü Arayüzü (Banknot & Madeni Para Görselleri) -->
+                        <div class="kasa-nakit gizli" id="kasa-nakit">
+                            <div class="nakit-ust-bilgi">
+                                <div class="verilen-para-rozet" id="verilen-para-rozet">💵 100₺</div>
+                                <div class="odeme-rakamlar">
+                                    <span>Tutar: <strong id="nakit-tutar">0₺</strong></span>
+                                    <span>Verilen: <strong id="nakit-verilen">0₺</strong></span>
+                                    <span class="para-ustu-vurgulu">Para Üstü: <strong id="nakit-para-ustu">0₺</strong></span>
+                                </div>
+                            </div>
+                            <div class="para-butonlari">
+                                <button type="button" class="para-btn madeni" data-para="5">🪙 5₺</button>
+                                <button type="button" class="para-btn banknot b10" data-para="10">💵 10₺</button>
+                                <button type="button" class="para-btn banknot b20" data-para="20">💵 20₺</button>
+                                <button type="button" class="para-btn banknot b50" data-para="50">💵 50₺</button>
+                                <button type="button" class="para-btn banknot b100" data-para="100">💵 100₺</button>
+                                <button type="button" class="para-btn sifirla" id="btn-para-sifirla" title="Sıfırla">↺</button>
+                            </div>
+                            <button type="button" class="buton buton-odeme" id="btn-nakit-onayla">✅ Para Üstünü Ver</button>
+                        </div>
+
+                        <!-- Kredi Kartı POS Cihazı -->
+                        <div class="kasa-kart gizli" id="kasa-kart">
+                            <div class="pos-cihazi">
+                                <div class="pos-kart-gorsel" id="pos-kart-gorsel">💳</div>
+                                <div class="pos-ekran">
+                                    <div class="pos-yazi">TUTAR: <strong id="kart-tutar">0 ₺</strong></div>
+                                    <div class="pos-pin" id="pos-pin">Temas Algılandı</div>
+                                </div>
+                            </div>
+                            <button type="button" class="buton buton-odeme" id="btn-kart-onayla">💳 POS'ta Tutarı Onayla</button>
+                        </div>
+                    </div>
+
+                    <!-- Bulaşık Bölümü -->
+                    <div class="bulasik-alani" id="bulasik-alani">
+                        <div class="panel-baslik">
+                            <span>🧽 Bulaşık Lavabosu</span>
+                            <span id="bulasik-sayac">0 tabak</span>
+                        </div>
+                        <div class="lavabo-gorsel">
+                            <span class="lavabo-ikon" id="lavabo-ikon">🫧🍽️</span>
+                            <span class="lavabo-metin" id="lavabo-metin">Boş tabakları masalardan topla!</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tezgah Altı Gizli Waffle Bölmesi (Tezgah yukarı kayarak açılır) -->
+            <div class="tezgah-alti-bolme gizli" id="tezgah-alti-bolme" aria-label="Tezgah Altı Gizli Waffle Alanı">
+                <div class="gizli-sahne-kart">
+                    <div class="gizli-tabak-gorsel" aria-hidden="true">
+                        <svg viewBox="0 0 110 80" width="96" height="70">
+                            <ellipse cx="55" cy="54" rx="48" ry="18" fill="#ffffff" stroke="#d5c2ae" stroke-width="3" />
+                            <ellipse cx="55" cy="46" rx="34" ry="14" fill="#e39d42" stroke="#8c4e12" stroke-width="2.5" />
+                            <path d="M30 44 Q45 36 58 45 T82 43" stroke="#6f371b" stroke-width="5" fill="none" stroke-linecap="round" />
+                            <circle cx="44" cy="41" r="4.5" fill="#e63946" />
+                            <circle cx="64" cy="40" r="4.5" fill="#ffd166" />
+                        </svg>
+                    </div>
+                    <div class="gizli-bilgi">
+                        <div class="gizli-baslik">🤫 Tezgah Altı — Gizli Waffle Tabağı</div>
+                        <div class="gizli-durum-etiket" id="gizli-durum-etiket">Hazırlanıp Yeniyor...</div>
+                        <div class="gizli-ilerleme-cubuk">
+                            <div class="gizli-ilerleme-dolgu" id="gizli-ilerleme-dolgu" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    <button type="button" class="buton buton-sakla" id="btn-gizli-sakla" title="Patron gelmeden tabağı sakla (Kısayol: Boşluk)">
+                        🫣 HEMEN SAKLA! [Boşluk]
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Uçan Geri Bildirim Mesajları -->
+        <div class="bildirim-katmani" id="bildirim-katmani" aria-live="polite"></div>
+    </main>
+
+    <!-- =========================================================
+         AÇILIR EKRANLAR (MODALLAR)
+         ========================================================= -->
+    <div class="modal-kaplama" id="modal-baslangic">
+        <div class="modal-kart">
+            <div class="modal-maskot" aria-hidden="true">
+                <svg viewBox="0 0 120 120" width="94" height="94">
+                    <circle cx="60" cy="60" r="52" fill="#fff0d6" stroke="#e29d48" stroke-width="5" />
+                    <circle cx="60" cy="60" r="40" fill="#e5a952" stroke="#b57121" stroke-width="4" />
+                    <path d="M30 58 Q48 42 60 58 T90 58" stroke="#63361c" stroke-width="9" fill="none" stroke-linecap="round" />
+                    <circle cx="44" cy="46" r="7" fill="#e63946" />
+                    <circle cx="74" cy="45" r="7" fill="#70c143" />
+                    <circle cx="59" cy="74" r="6.5" fill="#ffd166" />
+                </svg>
+            </div>
+            <h1>Waffle Dükkanı</h1>
+            <p class="modal-alt">Tezgahın arkasındaki yerini al! Görsel siparişlere göre waffle hazırla, masalara yürüyen müşterileri takip et, kasayı yönet ve sinirli patrona yakalanma.</p>
+
+            <div class="kontrol-rehberi">
+                <div class="rehber-oge"><strong>1. Görsel Sipariş:</strong> 1–4 stantlarından (tıkla veya tabağa sürükle) malzemeleri seç ve <em>Servis Et (Enter)</em>.</div>
+                <div class="rehber-oge"><strong>2. Kolay Geçiş:</strong> <code>1 2 3 4</code> veya <code>◀ ▶</code> ok tuşlarıyla stantlar arasında hızlıca geç.</div>
+                <div class="rehber-oge"><strong>3. Masalar & Kasa:</strong> Yemeğini bitiren müşteri masada boş tabak bırakıp kasaya yürür; tabakları topla, Nakit/POS ödemeyi al.</div>
+                <div class="rehber-oge"><strong>4. Patron & Gizli Waffle:</strong> Tezgah boşken <code>G</code> ile gizlice waffle ye. Kapı zili ve ❗ çıkınca <code>Boşluk</code> ile hemen sakla!</div>
+            </div>
+
+            <button type="button" class="buton buton-buyuk" id="btn-basla">🚀 Dükkânı Aç ve Başla</button>
+        </div>
+    </div>
+
+    <div class="modal-kaplama gizli" id="modal-duraklat">
+        <div class="modal-kart kucuk">
+            <h2>⏸️ Oyun Duraklatıldı</h2>
+            <p>Kısa bir mola! Hazır olduğunda tezgaha dönebilirsin.</p>
+            <div class="modal-butonlar">
+                <button type="button" class="buton buton-buyuk" id="btn-devam">▶️ Devam Et</button>
+                <button type="button" class="buton buton-ikincil" id="btn-yeniden-duraklat">🔄 Yeniden Başla</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-kaplama gizli" id="modal-gun-sonu">
+        <div class="modal-kart kucuk">
+            <h2>🌅 <span id="gun-sonu-baslik">1. Gün Tamamlandı!</span></h2>
+            <p id="gun-sonu-mesaj">Harika iş çıkardın! Yarın daha fazla müşteri gelecek.</p>
+            <div class="ozet-istatistik" id="gun-sonu-istatistik"></div>
+            <button type="button" class="buton buton-buyuk" id="btn-sonraki-gun">➡️ Sonraki Güne Geç</button>
+        </div>
+    </div>
+
+    <div class="modal-kaplama gizli" id="modal-oyun-sonu">
+        <div class="modal-kart kucuk">
+            <h2 id="oyun-sonu-baslik">🔥 Kovuldun!</h2>
+            <p id="oyun-sonu-aciklama">Patrona 3 kez yakalandın ve dükkan maceran sona erdi.</p>
+            <div class="ozet-istatistik" id="oyun-sonu-istatistik"></div>
+            <button type="button" class="buton buton-buyuk" id="btn-tekrar-oyna">🔁 Tekrar Oyna</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
